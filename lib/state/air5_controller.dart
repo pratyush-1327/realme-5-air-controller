@@ -80,6 +80,10 @@ class Air5Controller extends ChangeNotifier {
   bool _alertedR20 = false;
   bool _alertedR10 = false;
 
+  // Lifecycle & snapshot deduplication (battery optimization)
+  bool _inForeground = true;
+  String _lastSnapshotSig = '';
+
   // Toast callback
   void Function(String message)? onToast;
 
@@ -305,10 +309,25 @@ class Air5Controller extends ChangeNotifier {
     }
   }
 
+  void setForeground(bool inForeground) {
+    if (_inForeground == inForeground) return;
+    _inForeground = inForeground;
+    if (!inForeground) {
+      // Stop RFCOMM polling completely while backgrounded/locked.
+      // Unsolicited 0x0204 pushes still arrive at 0% polling cost.
+      _stopPolling();
+    } else if (isConnected) {
+      refreshLive();
+      _startPolling();
+    }
+  }
+
   void _startPolling() {
     _stopPolling();
-    _pollTimer = Timer.periodic(const Duration(milliseconds: 3000), (_) {
-      if (!isConnected) return;
+    if (!_inForeground) return;
+    // Gentle 15 s backup poll while open; live updates come via 0x0204 pushes.
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!isConnected || !_inForeground) return;
       _send(_codec.battery(useFixedSeq: false), 'Poll Battery', quiet: true);
     });
   }
@@ -793,6 +812,12 @@ class Air5Controller extends ChangeNotifier {
   }
 
   void _syncNativeSnapshot() {
+    final sig =
+        '$isConnected|${battery.left}|${battery.right}|${battery.caseLevel}|'
+        '${battery.chargingLeft}|${battery.chargingRight}|${battery.chargingCase}|'
+        '${ancMode.name}|${deviceName ?? Air5Constants.modelName}';
+    if (sig == _lastSnapshotSig) return;
+    _lastSnapshotSig = sig;
     BtBridge.updateSnapshot({
       'connected': isConnected,
       'left': battery.left,

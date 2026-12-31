@@ -22,7 +22,7 @@ class Air5App extends StatefulWidget {
   State<Air5App> createState() => _Air5AppState();
 }
 
-class _Air5AppState extends State<Air5App> {
+class _Air5AppState extends State<Air5App> with WidgetsBindingObserver {
   final Air5Controller _ctrl = Air5Controller();
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
@@ -30,6 +30,7 @@ class _Air5AppState extends State<Air5App> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ctrl.onToast = (msg) {
       final m = _messengerKey.currentState;
       if (m == null) return;
@@ -53,7 +54,13 @@ class _Air5AppState extends State<Air5App> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _ctrl.setForeground(state == AppLifecycleState.resumed);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ctrl.dispose();
     super.dispose();
   }
