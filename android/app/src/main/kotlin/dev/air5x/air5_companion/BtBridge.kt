@@ -96,12 +96,17 @@ class BtBridge(
         closeSocket("Disconnected", "disconnected")
     }
 
+    private val debugPackets: Boolean
+        get() = Log.isLoggable(TAG, Log.DEBUG)
+
     fun sendBytes(bytes: ByteArray): Boolean {
         val s = socket ?: return false
         if (!connected) return false
         txWorker.execute {
             if (socket !== s || !connected) return@execute
-            Log.i(TAG, "TX(${bytes.size}): ${bytes.joinToString(" ") { "%02X".format(it) }}")
+            if (debugPackets) {
+                Log.d(TAG, "TX(${bytes.size}): ${bytes.joinToString(" ") { "%02X".format(it) }}")
+            }
             try {
                 synchronized(s) {
                     s.outputStream.write(bytes)
@@ -247,7 +252,9 @@ class BtBridge(
                         break
                     }
                     val copy = buf.copyOf(n)
-                    Log.i(TAG, "RX($n): ${copy.joinToString(" ") { "%02X".format(it) }}")
+                    if (debugPackets) {
+                        Log.d(TAG, "RX($n): ${copy.joinToString(" ") { "%02X".format(it) }}")
+                    }
                     main.post {
                         onEvent(mapOf("type" to "rx", "bytes" to copy))
                     }
