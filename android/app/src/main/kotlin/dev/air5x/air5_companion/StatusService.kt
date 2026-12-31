@@ -32,6 +32,7 @@ class StatusService : Service() {
     }
 
     private val listener: () -> Unit = { refresh() }
+    private var lastSignature: String = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -60,6 +61,11 @@ class StatusService : Service() {
     }
 
     private fun refresh() {
+        val sig = "${Air5SharedState.connected}|${Air5SharedState.left}|${Air5SharedState.right}|" +
+            "${Air5SharedState.caseLevel}|${Air5SharedState.chargingLeft}|${Air5SharedState.chargingRight}|" +
+            "${Air5SharedState.chargingCase}|${Air5SharedState.modeLabel}"
+        if (sig == lastSignature) return
+        lastSignature = sig
         val nm = getSystemService(NotificationManager::class.java) ?: return
         nm.notify(NOTIF_ID, buildNotification())
     }
