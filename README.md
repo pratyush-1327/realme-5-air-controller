@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.png" width="112" height="112" alt="Air 5 X logo" />
+
 # Air 5 X
 
 Lightweight, 100% offline Flutter companion app built exclusively for the **realme Buds Air 5** (Deepsea Blue) — no realme Link required.
